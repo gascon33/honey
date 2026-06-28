@@ -2,434 +2,326 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>HEX Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HEX</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
+* { margin:0; padding:0; box-sizing:border-box; }
 
-  body {
-    background: #080808;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue', sans-serif;
-    overflow: hidden;
-  }
+body {
+  background: #080808;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: -apple-system, 'Helvetica Neue', sans-serif;
+  overflow: hidden;
+}
 
-  .scene {
-    perspective: 1200px;
-    perspective-origin: 50% 40%;
-  }
+.grid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
 
-  .board {
-    transform: rotateX(18deg) rotateY(-12deg);
-    transform-style: preserve-3d;
-    position: relative;
-  }
+.row {
+  display: flex;
+  flex-direction: row;
+  margin-bottom: -13px;
+}
 
-  .hex-grid {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0px;
-  }
+.row.shift { margin-left: 52px; }
 
-  .hex-row {
-    display: flex;
-    gap: 3px;
-    margin: -8px 0;
-  }
+/* Each hex unit */
+.unit {
+  position: relative;
+  width: 94px;
+  height: 82px;
+  margin: 0 3px;
+}
 
-  .hex-wrap {
-    position: relative;
-    width: 100px;
-    height: 115px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
+/* FRONT FACE */
+.front {
+  position: absolute;
+  inset: 0;
+  width: 94px;
+  height: 82px;
+  clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+  background: #f0f0eb;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  /* top glare */
+  background: linear-gradient(160deg, #f8f8f4 0%, #eeeeea 40%, #e8e8e4 100%);
+}
 
-  .hex-row:nth-child(even) {
-    margin-left: 51px;
-  }
+/* RIGHT side face */
+.side-r {
+  position: absolute;
+  right: -1px;
+  top: 20px;
+  width: 10px;
+  height: 42px;
+  background: linear-gradient(180deg, #1e1e1e, #111);
+  transform: skewY(30deg);
+  z-index: 5;
+  box-shadow: 2px 0 4px rgba(0,0,0,0.8);
+}
 
-  .hex {
-    position: relative;
-    width: 96px;
-    height: 110px;
-    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
-    background: #f0f0ec;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: transform 0.2s ease;
-    box-shadow:
-      4px 8px 0px #1a1a1a,
-      8px 14px 20px rgba(0,0,0,0.8);
-    transform-style: preserve-3d;
-  }
+/* BOTTOM-RIGHT side face */
+.side-br {
+  position: absolute;
+  right: 12px;
+  bottom: -4px;
+  width: 38px;
+  height: 10px;
+  background: linear-gradient(90deg, #1a1a1a, #0e0e0e);
+  transform: skewX(-30deg);
+  z-index: 5;
+}
 
-  .hex::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
-    background: linear-gradient(135deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0) 50%, rgba(0,0,0,0.05) 100%);
-    z-index: 2;
-    pointer-events: none;
-  }
+/* BOTTOM side face */
+.side-b {
+  position: absolute;
+  left: 24px;
+  bottom: -10px;
+  width: 46px;
+  height: 10px;
+  background: #111;
+  z-index: 4;
+}
 
-  .hex-side-right {
-    position: absolute;
-    width: 10px;
-    height: 110px;
-    right: -8px;
-    top: 0;
-    background: #1a1a1a;
-    clip-path: polygon(0% 25%, 100% 35%, 100% 85%, 0% 75%);
-    z-index: -1;
-  }
+/* BOTTOM-LEFT side */
+.side-bl {
+  position: absolute;
+  left: 12px;
+  bottom: -4px;
+  width: 38px;
+  height: 10px;
+  background: linear-gradient(90deg, #0e0e0e, #1a1a1a);
+  transform: skewX(30deg);
+  z-index: 5;
+}
 
-  .hex-side-bottom {
-    position: absolute;
-    width: 96px;
-    height: 14px;
-    bottom: -12px;
-    left: 0;
-    background: #111111;
-    clip-path: polygon(0% 0%, 100% 0%, 75% 100%, 25% 100%);
-    z-index: -1;
-  }
+/* Content */
+.fc {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: 72px;
+  height: 100%;
+  padding: 4px 0;
+}
 
-  .hex-content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 1px;
-    padding: 8px 4px;
-    position: relative;
-    z-index: 1;
-    width: 100%;
-    height: 100%;
-  }
+.f-icon  { font-size: 12px; color: #222; line-height: 1; }
+.f-tick  { font-size: 7.5px; font-weight: 700; color: #555; letter-spacing:.06em; line-height:1.2; }
+.f-price { font-size: 14px; font-weight: 700; color: #0a0a0a; letter-spacing:-.02em; line-height:1.1; margin-top:1px; }
+.f-price.sm { font-size: 11px; }
+.f-price.xs { font-size: 9px; }
+.f-unit  { font-size: 6.5px; color: #999; line-height:1; }
+.f-chg   { font-size: 10px; font-weight: 700; line-height:1; margin-top:1px; }
+.f-chg.pos { color: #15803d; }
+.f-chg.neg { color: #b91c1c; }
+.f-chg.neu { color: #888; }
+.f-sub   { font-size: 6px; color: #888; line-height:1.2; text-align:center; }
 
-  .hex-icon {
-    font-size: 16px;
-    line-height: 1;
-    margin-bottom: 1px;
-  }
+/* Weather tint */
+.front.wt { background: linear-gradient(160deg, #eef4ff 0%, #e8effe 100%); }
+.front.tm { background: linear-gradient(160deg, #fafaf6 0%, #f3f3ef 100%); }
+.front.tt { background: linear-gradient(160deg, #f0faf0 0%, #e8f5e8 100%); }
 
-  .hex-ticker {
-    font-size: 9px;
-    font-weight: 700;
-    color: #333;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-  }
+/* DOCK */
+.dock {
+  margin-top: 18px;
+  width: 420px;
+  height: 26px;
+  background: linear-gradient(180deg, #1c1c1c 0%, #0d0d0d 100%);
+  border-radius: 7px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 6px 24px rgba(0,0,0,.9), inset 0 1px 0 #2a2a2a;
+}
 
-  .hex-price {
-    font-size: 14px;
-    font-weight: 700;
-    color: #0a0a0a;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
-  }
+.dock::before {
+  content:'';
+  position:absolute;
+  top:0; left:8%; right:8%; height:2px;
+  background: linear-gradient(90deg, transparent, #00ccff, #00ffee, #00ccff, transparent);
+  border-radius:2px;
+  animation: glow 2.5s ease-in-out infinite;
+}
 
-  .hex-price.small { font-size: 11px; }
+@keyframes glow {
+  0%,100% { opacity:.5; }
+  50% { opacity:1; }
+}
 
-  .hex-unit {
-    font-size: 7px;
-    color: #888;
-    font-weight: 500;
-    letter-spacing: 0.05em;
-  }
+.ticker-wrap {
+  position:absolute;
+  top:50%; left:0; right:0;
+  transform: translateY(-50%);
+  overflow: hidden;
+  height: 18px;
+}
 
-  .hex-change {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-  }
+.ticker-inner {
+  display: inline-block;
+  white-space: nowrap;
+  font-size: 8.5px;
+  font-weight: 600;
+  font-family: 'SF Mono', monospace;
+  letter-spacing:.04em;
+  color: #c8c8b8;
+  animation: scroll 25s linear infinite;
+}
 
-  .hex-change.positive { color: #16a34a; }
-  .hex-change.negative { color: #dc2626; }
-  .hex-change.neutral { color: #555; }
+@keyframes scroll {
+  0%   { transform: translateX(420px); }
+  100% { transform: translateX(-100%); }
+}
 
-  .hex-sub {
-    font-size: 7px;
-    color: #999;
-    text-align: center;
-    line-height: 1.2;
-  }
-
-  /* Loading state */
-  .hex.loading .hex-price { color: #ccc; }
-  .hex.loading .hex-change { color: #ddd; }
-
-  /* Dock */
-  .dock {
-    margin-top: 4px;
-    width: 530px;
-    height: 28px;
-    background: linear-gradient(180deg, #1a1a1a 0%, #111 100%);
-    border-radius: 6px;
-    position: relative;
-    box-shadow:
-      0 8px 32px rgba(0,0,0,0.8),
-      0 2px 0px #333;
-    overflow: hidden;
-    transform: rotateX(18deg) rotateY(-12deg);
-  }
-
-  .dock::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, #00aaff, #00ffcc, #00aaff, transparent);
-    animation: glow-sweep 3s linear infinite;
-  }
-
-  @keyframes glow-sweep {
-    0% { opacity: 0.4; }
-    50% { opacity: 1; }
-    100% { opacity: 0.4; }
-  }
-
-  .ticker-track {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    white-space: nowrap;
-    font-size: 9px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    animation: ticker-scroll 30s linear infinite;
-    color: #e0e0d0;
-    font-family: 'SF Mono', monospace;
-  }
-
-  @keyframes ticker-scroll {
-    0% { transform: translateY(-50%) translateX(100vw); }
-    100% { transform: translateY(-50%) translateX(-100%); }
-  }
-
-  .ticker-pos { color: #22c55e; }
-  .ticker-neg { color: #ef4444; }
-  .ticker-sep { color: #444; margin: 0 12px; }
-
-  /* Weather block special */
-  .hex.weather { background: #e8f0fe; }
-  .hex.time-block { background: #fafaf8; }
+.tp { color: #22c55e; }
+.tn { color: #ef4444; }
+.ts { color: #333; margin: 0 8px; }
 </style>
 </head>
 <body>
 
-<div class="scene">
-  <div class="board">
-    <div class="hex-grid" id="grid"></div>
+<div class="grid" id="grid"></div>
+<div class="dock">
+  <div class="ticker-wrap">
+    <div class="ticker-inner" id="ticker">Загрузка данных...</div>
   </div>
 </div>
 
-<div class="dock">
-  <div class="ticker-track" id="ticker">Загрузка данных...</div>
-</div>
-
 <script>
-// Layout 4-3-4-3-4 = 18 slots
-const LAYOUT = [4, 3, 4, 3, 4];
+const LAYOUT = [4,3,4,3,4];
 
-// Slot definitions
 const SLOTS = [
-  // Row 1 (4)
-  { type: 'crypto', id: 'bitcoin',   ticker: 'BTC', icon: '₿' },
-  { type: 'crypto', id: 'ethereum',  ticker: 'ETH', icon: 'Ξ' },
-  { type: 'crypto', id: 'solana',    ticker: 'SOL', icon: '◎' },
-  { type: 'crypto', id: 'ripple',    ticker: 'XRP', icon: '✦' },
-  // Row 2 (3)
-  { type: 'crypto', id: 'binancecoin', ticker: 'BNB', icon: '◆' },
-  { type: 'crypto', id: 'cardano',   ticker: 'ADA', icon: '⬡' },
-  { type: 'time',   id: 'time',      ticker: 'TIME', icon: '◷' },
-  // Row 3 (4)
-  { type: 'crypto', id: 'avalanche-2', ticker: 'AVAX', icon: '▲' },
-  { type: 'crypto', id: 'chainlink', ticker: 'LINK', icon: '⬡' },
-  { type: 'crypto', id: 'polkadot',  ticker: 'DOT',  icon: '●' },
-  { type: 'weather',id: 'weather',   ticker: 'METEO', icon: '◈' },
-  // Row 4 (3)
-  { type: 'crypto', id: 'uniswap',   ticker: 'UNI',  icon: '◉' },
-  { type: 'crypto', id: 'litecoin',  ticker: 'LTC',  icon: '◇' },
-  { type: 'crypto', id: 'near',      ticker: 'NEAR', icon: '⊕' },
-  // Row 5 (4)
-  { type: 'portfolio', id: 'total',  ticker: 'TOTAL', icon: '◐' },
-  { type: 'crypto', id: 'cosmos',    ticker: 'ATOM', icon: '⊞' },
-  { type: 'crypto', id: 'matic-network', ticker: 'POL', icon: '⬢' },
-  { type: 'crypto', id: 'the-open-network', ticker: 'TON', icon: '◑' },
+  {type:'crypto', id:'bitcoin',           ticker:'BTC',   icon:'₿'},
+  {type:'crypto', id:'ethereum',           ticker:'ETH',   icon:'Ξ'},
+  {type:'crypto', id:'solana',             ticker:'SOL',   icon:'◎'},
+  {type:'crypto', id:'ripple',             ticker:'XRP',   icon:'✦'},
+  {type:'crypto', id:'binancecoin',        ticker:'BNB',   icon:'◆'},
+  {type:'crypto', id:'cardano',            ticker:'ADA',   icon:'⬡'},
+  {type:'time',   id:'time',               ticker:'TIME',  icon:'◷'},
+  {type:'crypto', id:'avalanche-2',        ticker:'AVAX',  icon:'▲'},
+  {type:'crypto', id:'chainlink',          ticker:'LINK',  icon:'⬡'},
+  {type:'crypto', id:'polkadot',           ticker:'DOT',   icon:'●'},
+  {type:'weather',id:'weather',            ticker:'MÉTÉO', icon:'◈'},
+  {type:'crypto', id:'uniswap',            ticker:'UNI',   icon:'◉'},
+  {type:'crypto', id:'litecoin',           ticker:'LTC',   icon:'◇'},
+  {type:'crypto', id:'near',               ticker:'NEAR',  icon:'⊕'},
+  {type:'total',  id:'total',              ticker:'TOTAL', icon:'◐'},
+  {type:'crypto', id:'cosmos',             ticker:'ATOM',  icon:'⊞'},
+  {type:'crypto', id:'matic-network',      ticker:'POL',   icon:'⬢'},
+  {type:'crypto', id:'the-open-network',   ticker:'TON',   icon:'◑'},
 ];
 
-// Build grid
+// Build DOM
 const grid = document.getElementById('grid');
-let slotIdx = 0;
-const hexEls = [];
-
-LAYOUT.forEach((count, rowIdx) => {
+let si = 0;
+LAYOUT.forEach((count, ri) => {
   const row = document.createElement('div');
-  row.className = 'hex-row';
-  for (let c = 0; c < count; c++) {
-    const slot = SLOTS[slotIdx++];
-    const wrap = document.createElement('div');
-    wrap.className = 'hex-wrap';
-
-    const hex = document.createElement('div');
-    hex.className = 'hex loading' + (slot.type === 'weather' ? ' weather' : '') + (slot.type === 'time' ? ' time-block' : '');
-    hex.id = 'hex-' + slot.id;
-
-    hex.innerHTML = `
-      <div class="hex-side-right"></div>
-      <div class="hex-side-bottom"></div>
-      <div class="hex-content">
-        <div class="hex-icon">${slot.icon}</div>
-        <div class="hex-ticker">${slot.ticker}</div>
-        <div class="hex-price" id="price-${slot.id}">—</div>
-        <div class="hex-unit" id="unit-${slot.id}">USD</div>
-        <div class="hex-change neutral" id="change-${slot.id}">...</div>
-        <div class="hex-sub" id="sub-${slot.id}"></div>
-      </div>
-    `;
-
-    wrap.appendChild(hex);
-    row.appendChild(wrap);
-    hexEls.push({ el: hex, slot });
+  row.className = 'row' + (ri%2===1?' shift':'');
+  for (let c=0; c<count; c++) {
+    const s = SLOTS[si++];
+    const frontClass = s.type==='weather'?'front wt':s.type==='time'?'front tm':s.type==='total'?'front tt':'front';
+    const unit = document.createElement('div');
+    unit.className = 'unit';
+    unit.innerHTML = `
+      <div class="side-r"></div>
+      <div class="side-br"></div>
+      <div class="side-b"></div>
+      <div class="side-bl"></div>
+      <div class="${frontClass}" id="f-${s.id}">
+        <div class="fc">
+          <div class="f-icon">${s.icon}</div>
+          <div class="f-tick">${s.ticker}</div>
+          <div class="f-price" id="p-${s.id}">—</div>
+          <div class="f-unit"  id="u-${s.id}">USD</div>
+          <div class="f-chg neu" id="c-${s.id}">···</div>
+          <div class="f-sub"  id="s-${s.id}"></div>
+        </div>
+      </div>`;
+    row.appendChild(unit);
   }
   grid.appendChild(row);
 });
 
-// Update a hex
-function updateHex(id, price, unit, change, positive, sub) {
-  const priceEl = document.getElementById('price-' + id);
-  const unitEl = document.getElementById('unit-' + id);
-  const changeEl = document.getElementById('change-' + id);
-  const subEl = document.getElementById('sub-' + id);
-  const hexEl = document.getElementById('hex-' + id);
-
-  if (!priceEl) return;
-
-  if (priceEl) {
-    priceEl.textContent = price;
-    priceEl.className = 'hex-price' + (price.length > 8 ? ' small' : '');
-  }
-  if (unitEl) unitEl.textContent = unit;
-  if (changeEl) {
-    changeEl.textContent = change;
-    changeEl.className = 'hex-change ' + (positive === true ? 'positive' : positive === false ? 'negative' : 'neutral');
-  }
-  if (subEl) subEl.textContent = sub || '';
-  if (hexEl) hexEl.classList.remove('loading');
+function set(id, price, unit, chg, dir, sub) {
+  const p=document.getElementById('p-'+id);
+  const u=document.getElementById('u-'+id);
+  const c=document.getElementById('c-'+id);
+  const s=document.getElementById('s-'+id);
+  if(!p) return;
+  const l=String(price).length;
+  p.className='f-price'+(l>9?' xs':l>7?' sm':'');
+  p.textContent=price;
+  if(u) u.textContent=unit;
+  if(c){ c.textContent=chg; c.className='f-chg '+(dir===1?'pos':dir===-1?'neg':'neu'); }
+  if(s) s.textContent=sub||'';
 }
 
-// Format price
-function fmtPrice(n) {
-  if (n >= 1000) return n.toLocaleString('en-US', { maximumFractionDigits: 0 });
-  if (n >= 1) return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
-  return n.toLocaleString('en-US', { maximumFractionDigits: 4 });
+function fmt(n) {
+  if(n>=10000) return n.toLocaleString('en-US',{maximumFractionDigits:0});
+  if(n>=100)   return n.toLocaleString('en-US',{maximumFractionDigits:1});
+  if(n>=1)     return n.toLocaleString('en-US',{maximumFractionDigits:2});
+  return n.toLocaleString('en-US',{maximumFractionDigits:4});
 }
 
-// Fetch crypto data from CoinGecko (free, no key)
 async function fetchCrypto() {
-  const ids = SLOTS.filter(s => s.type === 'crypto').map(s => s.id).join(',');
+  const ids=SLOTS.filter(s=>s.type==='crypto').map(s=>s.id).join(',');
   try {
-    const res = await fetch(
-      `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true`
-    );
-    const data = await res.json();
-
-    SLOTS.filter(s => s.type === 'crypto').forEach(slot => {
-      const d = data[slot.id];
-      if (!d) return;
-      const price = d.usd;
-      const change = d.usd_24h_change;
-      const changeStr = (change >= 0 ? '+' : '') + change.toFixed(2) + '%';
-      updateHex(slot.id, fmtPrice(price), 'USD', changeStr, change >= 0, '');
+    const res=await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true`);
+    const data=await res.json();
+    SLOTS.filter(s=>s.type==='crypto').forEach(s=>{
+      const d=data[s.id]; if(!d) return;
+      const ch=d.usd_24h_change;
+      set(s.id, fmt(d.usd), 'USD', (ch>=0?'+':'')+ch.toFixed(2)+'%', ch>=0?1:-1, '');
     });
-
-    // Build ticker
-    buildTicker(data);
-  } catch(e) {
-    console.error('Crypto fetch failed', e);
-  }
+    // Portfolio
+    const h={bitcoin:.5,ethereum:2,solana:10};
+    let tot=0; Object.entries(h).forEach(([id,q])=>{if(data[id])tot+=data[id].usd*q;});
+    if(tot>0) set('total',fmt(tot),'USD','Portfolio',0,'');
+    // Ticker
+    const t=SLOTS.filter(s=>s.type==='crypto').map(s=>{
+      const d=data[s.id]; if(!d) return '';
+      const ch=d.usd_24h_change;
+      const cls=ch>=0?'tp':'tn';
+      return `${s.ticker} ${fmt(d.usd)} <span class="${cls}">${ch>=0?'+':''}${ch.toFixed(2)}%</span><span class="ts">·</span>`;
+    }).join('');
+    document.getElementById('ticker').innerHTML=t+t;
+  } catch(e){ console.error(e); }
 }
 
-// Time block
-function updateTime() {
-  const now = new Date();
-  const hm = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  const date = now.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
-  updateHex('time', hm, date, 'LIVE', null, '');
+function tick() {
+  const n=new Date();
+  const hm=n.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  const dt=n.toLocaleDateString('fr-FR',{day:'2-digit',month:'short'});
+  set('time',hm,dt,'LIVE',0,'');
 }
 
-// Weather (Open-Meteo — free, no key needed)
 async function fetchWeather() {
   try {
-    // Bordeaux coords
-    const res = await fetch(
-      'https://api.open-meteo.com/v1/forecast?latitude=44.84&longitude=-0.58&current=temperature_2m,weathercode,windspeed_10m&wind_speed_unit=kmh'
-    );
-    const data = await res.json();
-    const temp = Math.round(data.current.temperature_2m);
-    const wind = Math.round(data.current.windspeed_10m);
-    const code = data.current.weathercode;
-
-    const weatherIcon = code <= 1 ? '☀️' : code <= 3 ? '⛅' : code <= 67 ? '🌧' : '❄️';
-    updateHex('weather', temp + '°C', 'Bordeaux', 'Vent ' + wind + ' km/h', null, weatherIcon);
-  } catch(e) {
-    updateHex('weather', '--°C', 'Bordeaux', 'N/A', null, '');
-  }
+    const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=44.84&longitude=-0.58&current=temperature_2m,weathercode,windspeed_10m');
+    const d=await r.json();
+    const temp=Math.round(d.current.temperature_2m);
+    const wind=Math.round(d.current.windspeed_10m);
+    const code=d.current.weathercode;
+    const ic=code<=1?'☀️':code<=3?'⛅':code<=67?'🌧':'❄️';
+    set('weather',temp+'°C','Bordeaux','Vent '+wind+' km/h',0,ic);
+  } catch(e){ set('weather','--°C','Bordeaux','N/A',0,''); }
 }
 
-// Portfolio total (sum of example holdings)
-function updatePortfolio(cryptoData) {
-  // Example static holdings — user can customize
-  const holdings = {
-    bitcoin: 0.5,
-    ethereum: 2.0,
-    solana: 10,
-  };
-  let total = 0;
-  Object.entries(holdings).forEach(([id, qty]) => {
-    if (cryptoData[id]) total += cryptoData[id].usd * qty;
-  });
-  if (total > 0) {
-    updateHex('total', fmtPrice(total), 'USD', 'Portfolio', null, '');
-  }
-}
-
-// Build ticker text
-function buildTicker(data) {
-  const ticker = document.getElementById('ticker');
-  let html = '';
-  SLOTS.filter(s => s.type === 'crypto').forEach(slot => {
-    const d = data[slot.id];
-    if (!d) return;
-    const change = d.usd_24h_change;
-    const cls = change >= 0 ? 'ticker-pos' : 'ticker-neg';
-    const sign = change >= 0 ? '+' : '';
-    html += `<span>${slot.ticker} ${fmtPrice(d.usd)} USD </span><span class="${cls}">${sign}${change.toFixed(2)}%</span><span class="ticker-sep">·</span>`;
-  });
-  ticker.innerHTML = html + html; // duplicate for seamless loop
-}
-
-// Init
-updateTime();
-setInterval(updateTime, 1000);
-
-fetchCrypto();
-setInterval(fetchCrypto, 60000); // refresh every minute
-
-fetchWeather();
-setInterval(fetchWeather, 600000); // refresh every 10 min
+tick(); setInterval(tick,1000);
+fetchCrypto(); setInterval(fetchCrypto,60000);
+fetchWeather(); setInterval(fetchWeather,600000);
 </script>
 </body>
 </html>
